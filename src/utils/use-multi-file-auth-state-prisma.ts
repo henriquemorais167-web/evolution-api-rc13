@@ -39,7 +39,9 @@ export async function saveKey(sessionId: string, keyJson: any): Promise<any> {
       where: { sessionId: sessionId },
       data: { creds: JSON.stringify(keyJson) },
     });
-  } catch {
+  } catch (error) {
+    // HM: antes este erro era engolido em silencio; sem ele no registro nao da para saber por que um pareamento se perde.
+    new Logger('useMultiFileAuthStatePrisma').error('HM: falha ao gravar a sessao no banco: ' + (error as Error)?.message);
     return null;
   }
 }

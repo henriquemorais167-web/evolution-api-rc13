@@ -428,6 +428,15 @@ export class BaileysStartupService extends ChannelStartupService {
       const codesToNotReconnect = [DisconnectReason.loggedOut, DisconnectReason.forbidden, 402, 406];
       const shouldReconnect = !codesToNotReconnect.includes(statusCode);
       if (shouldReconnect) {
+        // HM: garante que o que esta na memoria (inclusive o pareamento recem-feito) esta no banco antes de reconectar.
+        try {
+          if (this.instance.authState?.state?.creds?.me) {
+            await this.instance.authState.saveCreds();
+            this.logger.info('HM: credenciais pareadas gravadas antes da reconexao');
+          }
+        } catch (error) {
+          this.logger.error('HM: falha ao gravar credenciais antes da reconexao: ' + (error as Error)?.message);
+        }
         await this.connectToWhatsapp(this.phoneNumber);
       } else {
         this.sendDataWebhook(Events.STATUS_INSTANCE, {
@@ -1899,12 +1908,15 @@ export class BaileysStartupService extends ChannelStartupService {
               this.sendDataWebhook(Events.CALL, call);
             }
 
-            if (events['connection.update']) {
-              this.connectionUpdate(events['connection.update']);
+            // HM: as credenciais sao gravadas ANTES de tratar a mudanca de conexao, e a gravacao e aguardada.
+            // Logo apos o pareamento o WhatsApp manda reiniciar a conexao; se a reconexao ler o banco antes de a
+            // gravacao terminar, a instancia volta como "nao pareada" e pede um QR novo.
+            if (events['creds.update']) {
+              await this.instance.authState.saveCreds();
             }
 
-            if (events['creds.update']) {
-              this.instance.authState.saveCreds();
+            if (events['connection.update']) {
+              this.connectionUpdate(events['connection.update']);
             }
 
             if (events['messaging-history.set']) {

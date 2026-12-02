@@ -125,7 +125,8 @@ export default async function useMultiFileAuthStatePrisma(
 
       const parsedData = JSON.parse(rawData, BufferJSON.reviver);
       return parsedData;
-    } catch {
+    } catch (error) {
+      if (key == 'creds') logger.error('HM: falha ao ler a sessao do banco: ' + (error as Error)?.message);
       return null;
     }
   }

@@ -584,6 +584,8 @@ export class BaileysStartupService extends ChannelStartupService {
 
   private async createClient(number?: string): Promise<WASocket> {
     this.instance.authState = await this.defineAuthState();
+    // HM: diagnostico do pareamento que se perde na reconexao.
+    this.logger.info(`HM: sessao lida do armazenamento, pareada=${Boolean(this.instance.authState?.state?.creds?.me)}`);
 
     const session = this.configService.get<ConfigSessionPhone>('CONFIG_SESSION_PHONE');
 
